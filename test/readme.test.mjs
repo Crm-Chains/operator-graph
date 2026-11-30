@@ -23,6 +23,13 @@ test("the README's usage block lists exactly the options --help prints", () => {
   assert.deepEqual(readmeOptions, helpOptions);
 });
 
+test("the README states the palette rule: the first matching group colors a page", () => {
+  const text = README.replace(/\s+/g, " ");
+  assert.match(text, /a page takes the color of the \*\*first\*\* matching group, which is how Obsidian behaves/);
+  assert.match(text, /`tag:#orphan` \(usually last\) therefore colors only pages that no other group claims/);
+  assert.doesNotMatch(text, /\b(later|last)\b[^.]*\bwins?\b/i, "nothing may say later groups win");
+});
+
 test("the README makes LAN sharing an explicit opt-in, beside the privacy note", () => {
   const privacy = section("Privacy");
   assert.match(privacy, /private/);

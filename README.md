@@ -75,8 +75,8 @@ renders in their own same-family palette.
    shallowest such folder up to three levels inside it.
 2. **Load the palette** — parse `colorGroups` from `.obsidian/graph.json` (or, if it has none,
    the canonical block in `wiki/schema/graph-visuals.md`) and interpret the queries into a
-   node-color matcher. The first matching group colors a page, as in Obsidian. Falls back to a
-   neutral default if no palette is present.
+   node-color matcher. A page takes the color of the first matching group, as in Obsidian.
+   Falls back to a neutral default if no palette is present.
 3. **Scan** — walk every `.md` page (skipping dot-folders such as `.obsidian/` and `.git/`, and
    `node_modules/`), extract `[[wikilinks]]`, build nodes and edges, compute orphans and node
    degree.
@@ -84,6 +84,9 @@ renders in their own same-family palette.
    HTML with search, a legend (click a group to filter), and a node detail panel.
 
 ### Palette queries
+
+**The rule:** a page takes the color of the **first** matching group, which is how Obsidian
+behaves. `tag:#orphan` (usually last) therefore colors only pages that no other group claims.
 
 | Query | Matches |
 |---|---|
@@ -94,9 +97,8 @@ renders in their own same-family palette.
 
 `tag:#orphan` follows the graph-visuals schema: it matches pages tagged `orphan` and pages
 with no inbound links, except `type: hub` pages, `Hub - ` pages and the `index`, `log` and
-`CLAUDE` admin files. Because the first match wins, an orphan group listed last only recolors
-orphans that no earlier group claims. Groups that use other search syntax (content search,
-parentheses, negation) are skipped with a warning.
+`CLAUDE` admin files. Groups that use other search syntax (content search, parentheses,
+negation) are skipped with a warning.
 
 ### Links
 
