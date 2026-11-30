@@ -100,6 +100,13 @@ test("parseFrontmatter returns empty fields when there is no frontmatter", () =>
   assert.equal(fm.body, "# Title\n\ntags: [not, frontmatter]\n");
 });
 
+test("parseFrontmatter reads the page title", () => {
+  assert.equal(parseFrontmatter('---\ntitle: "Meta - Index"\ntype: meta\n---\n').title, "Meta - Index");
+  assert.equal(parseFrontmatter("---\r\ntitle: Concept - Loops   # shown as the heading\r\n---\r\n").title, "Concept - Loops");
+  assert.equal(parseFrontmatter("# No frontmatter\n").title, null);
+  assert.equal(parsePage("wiki/_meta/index.md", "---\ntitle: Meta - Index\n---\n").title, "Meta - Index");
+});
+
 test("parsePage collects frontmatter and inline tags, normalized", () => {
   const p = parsePage(
     "wiki/Concept - Loops.md",
@@ -180,6 +187,38 @@ test("links resolve by name (any case), alias, folder path and nearest duplicate
     "notes/Beta.md -> archive/Alpha.md",
     "notes/Beta.md -> notes/Alpha.md",
   ]);
+});
+
+test("links fall back to the frontmatter title, as operator-os pages are linked", () => {
+  const graph = buildGraph([
+    page("wiki/_meta/index.md", [], { title: "Meta - Index", aliases: ["Wiki Index"] }),
+    page("wiki/_meta/about-this-wiki.md", ["Meta - Index"], { title: "Meta - About This Wiki" }),
+    page("wiki/example-concept.md", ["meta - about this wiki"], { title: "Concept - RAG" }),
+    page("notes/reader.md", ["Wiki Index", "Concept - RAG"]),
+  ]);
+  assert.deepEqual(edgeList(graph), [
+    "notes/reader.md -> wiki/_meta/index.md",
+    "notes/reader.md -> wiki/example-concept.md",
+    "wiki/_meta/about-this-wiki.md -> wiki/_meta/index.md",
+    "wiki/example-concept.md -> wiki/_meta/about-this-wiki.md",
+  ]);
+});
+
+test("file names beat aliases, aliases beat titles, and the first path wins a shared title", () => {
+  const graph = buildGraph([
+    page("z/second.md", [], { title: "Shared Title" }),
+    page("Alpha.md"),
+    page("alias-alpha.md", [], { aliases: ["Alpha"] }),
+    page("title-alpha.md", [], { title: "Alpha" }),
+    page("alias-beta.md", [], { aliases: ["Beta"] }),
+    page("title-beta.md", [], { title: "Beta" }),
+    page("a/first.md", [], { title: "Shared Title" }),
+    page("reader.md", ["Alpha", "Beta", "shared title"]),
+  ]);
+  assert.deepEqual(
+    edgeList(graph).filter((edge) => edge.startsWith("reader.md")),
+    ["reader.md -> Alpha.md", "reader.md -> a/first.md", "reader.md -> alias-beta.md"],
+  );
 });
 
 test("listPages walks Markdown files and skips dot-folders and node_modules", () => {

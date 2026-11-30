@@ -101,8 +101,10 @@ parentheses, negation) are skipped with a warning.
 ### Links
 
 `[[Page]]`, `[[Page|alias]]`, `[[Page#Heading]]`, `[[Page#^block]]` and `![[Page]]` all link to
-`Page`. Links resolve by file name (in any case), by frontmatter `aliases`, or by folder path.
-Links inside code, same-page links and self-links are ignored.
+`Page`. A link resolves by folder path, or by name: the file name first, then frontmatter
+`aliases`, then frontmatter `title`, since operator-os links pages by title (`[[Meta - Index]]`
+for `_meta/index.md`). Names match in any case; when pages share a title, the first by path
+wins. Links inside code, same-page links and self-links are ignored.
 
 ## Privacy
 

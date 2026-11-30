@@ -1,10 +1,12 @@
 // Vault scanner: Markdown pages -> nodes and [[wikilink]] edges, with orphans and degree.
 //
 // Every `.md` file under the vault root is a page (dot-folders such as `.obsidian/` and
-// `.git/`, and `node_modules/`, are skipped). Links resolve the way Obsidian resolves
-// them: by file name (any case), by frontmatter alias, or by folder path. A page is an
-// orphan when no other page links to it, unless the graph-visuals schema exempts it:
-// `type: hub` pages, `Hub - ` file names, and the admin files index, log and CLAUDE.
+// `.git/`, and `node_modules/`, are skipped). A link resolves by folder path, or by name:
+// the file name first, then a frontmatter alias (both as Obsidian does), then the
+// frontmatter `title`, which operator-os pages are linked by (`[[Meta - Index]]` for
+// `_meta/index.md`). Names match in any case. A page is an orphan when no other page
+// links to it, unless the graph-visuals schema exempts it: `type: hub` pages,
+// `Hub - ` file names, and the admin files index, log and CLAUDE.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -141,18 +143,19 @@ function yamlScalar(lines, key) {
 }
 
 /**
- * Read the frontmatter fields the graph needs: `tags`, `aliases` and `type`.
+ * Read the frontmatter fields the graph needs: `tags`, `aliases`, `type` and `title`.
  * Returns them with the page body (the text after the frontmatter).
  */
 export function parseFrontmatter(markdown) {
   const text = normalizeText(markdown);
   const m = /^---[ \t]*\n(?:([\s\S]*?)\n)?(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(text);
-  if (!m) return { tags: [], aliases: [], type: null, body: text };
+  if (!m) return { tags: [], aliases: [], type: null, title: null, body: text };
   const lines = (m[1] || "").split("\n");
   return {
     tags: yamlList(lines, ["tags", "tag"], { splitOnSpaces: true }),
     aliases: yamlList(lines, ["aliases", "alias"]),
     type: yamlScalar(lines, "type"),
+    title: yamlScalar(lines, "title"),
     body: text.slice(m[0].length),
   };
 }
@@ -170,7 +173,7 @@ function normalizeTag(tag) {
   return String(tag).trim().replace(/^#+/, "").replace(/\/+$/, "").toLowerCase();
 }
 
-/** Parse one page: `{ path, name, tags, aliases, type, links }`. */
+/** Parse one page: `{ path, name, tags, aliases, type, title, links }`. */
 export function parsePage(relPath, markdown) {
   const text = normalizeText(markdown);
   const fm = parseFrontmatter(text);
@@ -181,6 +184,7 @@ export function parsePage(relPath, markdown) {
     tags,
     aliases: fm.aliases,
     type: fm.type,
+    title: fm.title,
     links: extractWikilinks(text),
   };
 }
@@ -245,7 +249,10 @@ function resolveLink(target, source, index) {
     return suffix.length ? pickNearest(suffix, source, index.pages) : -1;
   }
   const named = index.byName.get(t) || index.byAlias.get(t);
-  return named ? pickNearest(named, source, index.pages) : -1;
+  if (named) return pickNearest(named, source, index.pages);
+  // Titles are a fallback; when several pages share one, the first path wins.
+  const titled = index.byTitle.get(t);
+  return titled ? [...titled].sort((a, b) => compare(index.pages[a].path, index.pages[b].path))[0] : -1;
 }
 
 /**
@@ -254,7 +261,7 @@ function resolveLink(target, source, index) {
  * self-links are dropped.
  */
 export function buildGraph(pages) {
-  const index = { pages, byPath: new Map(), byName: new Map(), byAlias: new Map() };
+  const index = { pages, byPath: new Map(), byName: new Map(), byAlias: new Map(), byTitle: new Map() };
   const add = (map, key, i) => {
     if (!map.has(key)) map.set(key, []);
     if (!map.get(key).includes(i)) map.get(key).push(i);
@@ -263,6 +270,7 @@ export function buildGraph(pages) {
     index.byPath.set(p.path.replace(/\.md$/i, "").toLowerCase(), i);
     add(index.byName, p.name.toLowerCase(), i);
     for (const alias of p.aliases || []) add(index.byAlias, String(alias).toLowerCase(), i);
+    if (p.title) add(index.byTitle, String(p.title).trim().toLowerCase(), i);
   });
 
   const outgoing = pages.map(() => new Set());
