@@ -7,7 +7,8 @@
     "operator-graph": "bin/operator-graph.mjs"
   },
   "scripts": {
-    "start": "node bin/operator-graph.mjs"
+    "start": "node bin/operator-graph.mjs",
+    "test": "node --test"
   },
   "keywords": [
     "operator-os",
