@@ -1,6 +1,6 @@
 {
   "name": "operator-graph",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Visualize any onboarded operator-os as an interactive knowledge graph.",
   "type": "module",
   "bin": {
