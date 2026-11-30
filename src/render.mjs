@@ -8,6 +8,9 @@ import fs from "node:fs";
 import { VERSION } from "./version.mjs";
 
 export const VIS_NETWORK_URL = "https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js";
+// Subresource Integrity for that exact file: the page holds vault data, so the browser
+// refuses to run the library if the CDN ever serves different bytes.
+export const VIS_NETWORK_SRI = "sha384-yxKDWWf0wwdUj/gPeuL11czrnKFQROnLgY8ll7En9NYoXibgg3C6NK/UDHNtUgWJ";
 
 const CLIENT_JS = fs.readFileSync(new URL("./client.js", import.meta.url), "utf8");
 const CLIENT_CSS = fs.readFileSync(new URL("./client.css", import.meta.url), "utf8");
@@ -61,7 +64,7 @@ export function renderHtml(model, { liveReload = null } = {}) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="operator-graph ${escapeHtml(VERSION)}">
 <title>${name} — operator-graph</title>
-<script src="${VIS_NETWORK_URL}"></script>
+<script src="${VIS_NETWORK_URL}" integrity="${VIS_NETWORK_SRI}" crossorigin="anonymous"></script>
 <style>
 ${CLIENT_CSS}
 </style>

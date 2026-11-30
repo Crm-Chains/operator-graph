@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { VIS_NETWORK_URL, renderHtml } from "../src/render.mjs";
+import { VIS_NETWORK_SRI, VIS_NETWORK_URL, renderHtml } from "../src/render.mjs";
 
 function readGraphData(html) {
   const m = /<script id="graph-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
@@ -45,9 +45,14 @@ test("renderHtml escapes the vault name in markup", () => {
   assert.ok(!html.includes("<b>Vault</b>"));
 });
 
-test("renderHtml loads vis-network 9.1.9 from unpkg", () => {
+test("renderHtml loads vis-network 9.1.9 from unpkg, pinned by an integrity hash", () => {
   assert.equal(VIS_NETWORK_URL, "https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js");
-  assert.ok(renderHtml(model()).includes(`<script src="${VIS_NETWORK_URL}"`));
+  assert.equal(VIS_NETWORK_SRI, "sha384-yxKDWWf0wwdUj/gPeuL11czrnKFQROnLgY8ll7En9NYoXibgg3C6NK/UDHNtUgWJ");
+  assert.ok(
+    renderHtml(model()).includes(
+      `<script src="${VIS_NETWORK_URL}" integrity="${VIS_NETWORK_SRI}" crossorigin="anonymous"></script>`,
+    ),
+  );
 });
 
 test("renderHtml includes search, the legend and a node detail panel", () => {
