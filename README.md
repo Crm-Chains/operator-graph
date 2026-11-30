@@ -14,7 +14,7 @@ operator-graph ./path/to/their-operator-os
 # render straight from a git URL (shallow-cloned to a temp dir)
 operator-graph https://github.com/someone/their-operator-os.git
 
-# serve it locally / over LAN with auto-rebuild
+# serve it on this machine with auto-rebuild (add --host 0.0.0.0 to share on your LAN)
 operator-graph ./their-operator-os --serve
 ```
 
@@ -38,7 +38,7 @@ node bin/operator-graph.mjs examples/demo-vault
 # then open graph.html in a browser
 
 node bin/operator-graph.mjs examples/demo-vault --serve
-# open http://localhost:8765/, edit a page in examples/demo-vault, and the graph reloads
+# open http://127.0.0.1:8765/, edit a page in examples/demo-vault, and the graph reloads
 ```
 
 ## Usage
@@ -49,8 +49,8 @@ operator-graph <path-or-git-url> [options]
   -o, --out <file>   Output file (default: ./graph.html)
       --serve        Also serve the graph over HTTP, rebuilding when the vault changes
   -p, --port <n>     Port for --serve (default: 8765)
-      --host <addr>  Address for --serve to listen on (default: 0.0.0.0, which is
-                     this machine and your LAN; use 127.0.0.1 to keep it local)
+      --host <addr>  Address for --serve to listen on (default: 127.0.0.1, this
+                     machine only; use 0.0.0.0 to share the graph on your LAN)
   -h, --help         Show this help
   -v, --version      Print the version
 ```
@@ -113,9 +113,9 @@ The tool is open source, but a rendered vault can contain private or client data
 engine and a small synthetic demo vault ship here. Render your real OS locally; share the
 HTML deliberately, not by committing it.
 
-`--serve` listens on all interfaces by default, so other devices on your network can open the
-graph; pass `--host 127.0.0.1` to keep it on your machine. The server serves only the rendered
-page, never the vault's files. The vis-network script is pinned with a Subresource Integrity
+`--serve` listens on `127.0.0.1`, so only this machine can open the graph. Sharing it on your
+LAN is opt-in with `--host 0.0.0.0`: anyone on the network can then open it, and a rendered
+vault can hold private data. The server serves only the rendered page, never the vault's files. The vis-network script is pinned with a Subresource Integrity
 hash, so a tampered CDN copy cannot run inside a page that holds your vault data.
 
 ## Status

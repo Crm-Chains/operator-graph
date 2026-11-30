@@ -99,16 +99,16 @@ test("parseArgs reads the vault, the flags and their values", () => {
     out: "graph.html",
     serve: false,
     port: 8765,
-    host: "0.0.0.0",
+    host: "127.0.0.1",
     help: false,
     version: false,
   });
-  assert.deepEqual(parseArgs(["./vault", "-o", "out/g.html", "--serve", "--port", "9000", "--host", "127.0.0.1"]), {
+  assert.deepEqual(parseArgs(["./vault", "-o", "out/g.html", "--serve", "--port", "9000", "--host", "0.0.0.0"]), {
     input: "./vault",
     out: "out/g.html",
     serve: true,
     port: 9000,
-    host: "127.0.0.1",
+    host: "0.0.0.0",
     help: false,
     version: false,
   });
@@ -255,23 +255,21 @@ test("renders a git URL from a shallow clone and removes the clone", { skip: !ha
   }
 });
 
-test("--serve prints its URL and serves the graph", async () => {
+test("--serve stays on 127.0.0.1 by default, prints its URL and serves the graph", async () => {
   const dir = tempDir();
-  const child = spawn(
-    process.execPath,
-    [BIN, DEMO, "--serve", "--port", "0", "--host", "127.0.0.1", "-o", path.join(dir, "graph.html")],
-    { cwd: dir },
-  );
+  const child = spawn(process.execPath, [BIN, DEMO, "--serve", "--port", "0", "-o", path.join(dir, "graph.html")], {
+    cwd: dir,
+  });
   try {
+    let printed = "";
     const url = await new Promise((resolve, reject) => {
-      let printed = "";
       const timer = setTimeout(() => reject(new Error(`no URL printed: ${printed}`)), 10_000);
       child.stdout.on("data", (chunk) => {
         printed += chunk;
-        const m = /http:\/\/127\.0\.0\.1:\d+\//.exec(printed);
+        const m = /serving: (http:\/\/127\.0\.0\.1:\d+\/)\n[\s\S]*Ctrl\+C/.exec(printed);
         if (m) {
           clearTimeout(timer);
-          resolve(m[0]);
+          resolve(m[1]);
         }
       });
       child.on("exit", (code) => {
@@ -279,6 +277,7 @@ test("--serve prints its URL and serves the graph", async () => {
         reject(new Error(`exited with ${code}: ${printed}`));
       });
     });
+    assert.doesNotMatch(printed, /LAN/, "no LAN addresses unless --host opts in");
     const res = await httpGet(url);
     assert.equal(res.status, 200);
     assert.equal(readGraphData(res.body).nodes.length, 15);

@@ -17,6 +17,8 @@ import { renderHtml } from "./render.mjs";
 import { listPages } from "./scan.mjs";
 
 export const DEFAULT_PORT = 8765;
+/** This machine only. A rendered vault can hold private data, so LAN sharing is opt-in. */
+export const DEFAULT_HOST = "127.0.0.1";
 const VERSION_PATH = "/__version";
 
 /** A short hash that changes whenever a page or palette file is added, removed or edited. */
@@ -55,7 +57,7 @@ export async function startServer({
   root,
   name,
   port = DEFAULT_PORT,
-  host = "0.0.0.0",
+  host = DEFAULT_HOST,
   out = null,
   pollMs = 1000,
   log = () => {},

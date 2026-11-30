@@ -6,11 +6,10 @@ import { pathToFileURL } from "node:url";
 
 import { renderVault } from "./build.mjs";
 import { locateVault } from "./locate.mjs";
-import { DEFAULT_PORT, lanAddresses, startServer } from "./serve.mjs";
+import { DEFAULT_HOST, DEFAULT_PORT, lanAddresses, startServer } from "./serve.mjs";
 import { VERSION } from "./version.mjs";
 
 export const DEFAULT_OUT = "graph.html";
-export const DEFAULT_HOST = "0.0.0.0";
 
 export const USAGE = `operator-graph ${VERSION}: render an operator-os vault as an interactive knowledge graph
 
@@ -24,8 +23,8 @@ Options:
   -o, --out <file>   Output file (default: ./${DEFAULT_OUT})
       --serve        Also serve the graph over HTTP, rebuilding when the vault changes
   -p, --port <n>     Port for --serve (default: ${DEFAULT_PORT})
-      --host <addr>  Address for --serve to listen on (default: ${DEFAULT_HOST}, which is
-                     this machine and your LAN; use 127.0.0.1 to keep it local)
+      --host <addr>  Address for --serve to listen on (default: ${DEFAULT_HOST}, this
+                     machine only; use 0.0.0.0 to share the graph on your LAN)
   -h, --help         Show this help
   -v, --version      Print the version
 
@@ -140,7 +139,7 @@ async function serve(opts, vault, out, { say, warn }) {
   say(`  serving: http://${host}:${handle.port}/`);
   if (anyHost) {
     for (const ip of lanAddresses()) say(`  LAN:     http://${ip}:${handle.port}/`);
-    say("Devices on your network can open the LAN address. Use --host 127.0.0.1 to keep it local.");
+    say("Devices on your network can open the LAN address. Leave out --host to keep it on this machine.");
   }
   say("Rebuilding when the vault changes. Press Ctrl+C to stop.");
 

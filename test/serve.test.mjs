@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { startServer, vaultSignature } from "../src/serve.mjs";
+import { DEFAULT_HOST, startServer, vaultSignature } from "../src/serve.mjs";
 
 const DEMO = fileURLToPath(new URL("../examples/demo-vault", import.meta.url));
 
@@ -91,6 +91,20 @@ test("startServer notices changes in the background, without a request", async (
     await waitFor(() => server.model.stats.pages === 14);
     assert.equal(server.model.stats.orphans, 0);
     assert.ok(logs.some((m) => /rebuilt/.test(m)));
+  } finally {
+    await server.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("startServer listens on 127.0.0.1 unless given another host", async () => {
+  assert.equal(DEFAULT_HOST, "127.0.0.1");
+  const root = copyDemo();
+  const server = await startServer({ root, name: "demo", port: 0, pollMs: 60_000 });
+  try {
+    assert.equal(server.host, "127.0.0.1");
+    assert.equal(server.server.address().address, "127.0.0.1");
+    assert.equal((await request(server.port, "/")).status, 200);
   } finally {
     await server.close();
     fs.rmSync(root, { recursive: true, force: true });
